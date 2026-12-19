@@ -31,6 +31,8 @@ A production-quality, multi-page, server-rendered cinema ticket booking web appl
 
 ## 2. Seed Credentials
 
+These accounts are for local development and testing only. The Railway entrypoint requires a separate `CINEMA_ADMIN_PASSWORD` and applies it to the seeded admin account before starting the public service.
+
 | Role | Email | Password | Notes |
 | --- | --- | --- | --- |
 | **Admin** | `admin@cinema.test` | `Admin@123` | Full access to `/admin/` |
@@ -44,7 +46,18 @@ A production-quality, multi-page, server-rendered cinema ticket booking web appl
 
 ---
 
-## 3. Folder Map
+## 3. Deploying on Railway
+
+1. Create a Railway project from this GitHub repository and add a MySQL service.
+2. In the app service's Variables, reference the MySQL service's `MYSQLHOST`, `MYSQLPORT`, `MYSQLDATABASE`, `MYSQLUSER`, and `MYSQLPASSWORD` variables. The app supports these names directly or the equivalent `CINEMA_DB_HOST`, `CINEMA_DB_PORT`, `CINEMA_DB_NAME`, `CINEMA_DB_USER`, and `CINEMA_DB_PASS` names.
+3. Add `CINEMA_ADMIN_PASSWORD` as a Railway secret with at least 12 characters. Do not use the local demo password. The service will refuse to start on Railway if this variable is missing or too short, and it updates the seeded admin password on every start.
+4. Deploy the app service. On its first start, it imports `database.sql` when the database has no `users` table.
+
+Railway builds the included `Dockerfile` and provides the web port through `PORT`. Keep database credentials and the admin password in Railway Variables; never commit them to the repository.
+
+---
+
+## 4. Folder Map
 
 ```text
 cinema/
@@ -88,7 +101,7 @@ cinema/
 
 ---
 
-## 4. How to Add a New Report Field to `includes/query_builder.php`
+## 5. How to Add a New Report Field to `includes/query_builder.php`
 
 Open `includes/query_builder.php`, find `qb_datasets()`, choose the target dataset (`users`, `bookings`, `shows`, `movies`, or `audit`), and add **one line** to its `'fields'` array (plus optionally `'export_columns'` if you want it in CSV exports):
 
@@ -109,7 +122,7 @@ That automatically enables the field in:
 
 ---
 
-## 5. Manual Test Sheet
+## 6. Manual Test Sheet
 
 1. **Public Browsing & Time Rules**
    - Verify `Now Showing` vs `Coming Soon` tabs and language/genre filter chips on `index.php`.
