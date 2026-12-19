@@ -7,11 +7,11 @@
 // ---------------------------------------------------------------------------
 // 1. DATABASE & APPLICATION CONFIGURATION
 // ---------------------------------------------------------------------------
-define('DB_HOST', getenv('CINEMA_DB_HOST') !== false ? getenv('CINEMA_DB_HOST') : '127.0.0.1');
-define('DB_PORT', getenv('CINEMA_DB_PORT') !== false ? getenv('CINEMA_DB_PORT') : '3306');
-define('DB_NAME', getenv('CINEMA_DB_NAME') !== false ? getenv('CINEMA_DB_NAME') : 'cinema');
-define('DB_USER', getenv('CINEMA_DB_USER') !== false ? getenv('CINEMA_DB_USER') : 'root');
-define('DB_PASS', getenv('CINEMA_DB_PASS') !== false ? getenv('CINEMA_DB_PASS') : '');
+define('DB_HOST', getenv('CINEMA_DB_HOST') ?: (getenv('MYSQLHOST') ?: '127.0.0.1'));
+define('DB_PORT', getenv('CINEMA_DB_PORT') ?: (getenv('MYSQLPORT') ?: '3306'));
+define('DB_NAME', getenv('CINEMA_DB_NAME') ?: (getenv('MYSQLDATABASE') ?: 'cinema'));
+define('DB_USER', getenv('CINEMA_DB_USER') ?: (getenv('MYSQLUSER') ?: 'root'));
+define('DB_PASS', getenv('CINEMA_DB_PASS') !== false ? getenv('CINEMA_DB_PASS') : (getenv('MYSQLPASSWORD') !== false ? getenv('MYSQLPASSWORD') : ''));
 define('DB_CHARSET', 'utf8mb4');
 
 define('MAX_SEATS_PER_BOOKING', 8);
@@ -54,7 +54,8 @@ if (PHP_SAPI !== 'cli' && session_status() === PHP_SESSION_NONE) {
     ini_set('session.gc_maxlifetime', (string)SESSION_LIFETIME_SECONDS);
     ini_set('session.cookie_lifetime', (string)SESSION_LIFETIME_SECONDS);
 
-    $isHttps = !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off';
+    $isHttps = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
+        || (!empty($_SERVER['HTTP_X_FORWARDED_PROTO']) && strtolower($_SERVER['HTTP_X_FORWARDED_PROTO']) === 'https');
     session_set_cookie_params([
         'lifetime' => SESSION_LIFETIME_SECONDS,
         'path'     => '/',
