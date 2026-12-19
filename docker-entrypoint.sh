@@ -18,14 +18,24 @@ DB_NAME="${CINEMA_DB_NAME:-${MYSQLDATABASE:-}}"
 DB_USER="${CINEMA_DB_USER:-${MYSQLUSER:-}}"
 DB_PASS="${CINEMA_DB_PASS:-${MYSQLPASSWORD:-}}"
 
+mysql_command() {
+    if [ -n "$DB_PASS" ]; then
+        MYSQL_PWD="$DB_PASS" mysql -h "$DB_HOST" -P "$DB_PORT" -u "$DB_USER" "$@"
+    else
+        mysql -h "$DB_HOST" -P "$DB_PORT" -u "$DB_USER" "$@"
+    fi
+}
+
 if [ -n "$DB_HOST" ] && [ -n "$DB_NAME" ] && [ -n "$DB_USER" ]; then
     echo "Checking database '${DB_NAME}' on ${DB_HOST}:${DB_PORT}..."
-    HAS_USERS=$(mysql -h "$DB_HOST" -P "$DB_PORT" -u "$DB_USER" ${DB_PASS:+-p"$DB_PASS"} \
-        -N -s -e "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='${DB_NAME}' AND table_name='users';" 2>/dev/null || echo "err")
+    if ! HAS_USERS=$(mysql_command -N -s -e "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='${DB_NAME}' AND table_name='users';"); then
+        echo "Failed to check whether the database schema is initialized." >&2
+        exit 1
+    fi
     if [ "$HAS_USERS" = "0" ]; then
         echo "Initializing schema and seed data from database.sql..."
         sed '/^CREATE DATABASE /d;/^  CHARACTER SET /d;/^  COLLATE /d;/^USE `cinema`;/d' /var/www/html/database.sql \
-            | mysql -h "$DB_HOST" -P "$DB_PORT" -u "$DB_USER" ${DB_PASS:+-p"$DB_PASS"} "$DB_NAME"
+            | mysql_command "$DB_NAME"
         echo "Database initialized."
     fi
 fi
